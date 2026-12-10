@@ -1,0 +1,46 @@
+name: Build GoldenDict-ng (macOS 13 x86_64)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-macos13:
+    runs-on: macos-13
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          brew update
+          brew install cmake ninja pkg-config hunspell lzo opencc libvorbis libeb xapian fmt tomlplusplus
+
+      - name: Install Qt 6.7.3
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.3'
+          host: 'mac'
+          target: 'desktop'
+          arch: 'clang_64'
+          modules: 'qtwebengine qtwebchannel qtpositioning qtmultimedia qt5compat qtsvg'
+
+      - name: Configure & Build
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            -DUSE_SYSTEM_FMT=ON \
+            -DUSE_SYSTEM_TOML=ON
+          cmake --build build --parallel
+
+      - name: Create DMG
+        run: |
+          macdeployqt build/GoldenDict-ng.app -dmg
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GoldenDict-ng-macOS13-x86_64
+          path: build/*.dmg
